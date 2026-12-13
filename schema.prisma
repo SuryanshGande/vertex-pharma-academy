@@ -1,0 +1,43 @@
+// ─────────────────────────────────────────────────────────────────────────
+// Vertex Pharma Academy — Database schema
+//
+// Pointed at Postgres, which is what a real Vercel deployment needs (Vercel's
+// serverless functions have no persistent filesystem, so SQLite's file-based
+// approach doesn't survive between requests). Set DATABASE_URL in your
+// Vercel project's Environment Variables to a Postgres connection string —
+// Vercel Postgres, Neon, and Supabase all work. See README.md for the exact
+// steps.
+// ─────────────────────────────────────────────────────────────────────────
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id           String     @id @default(cuid())
+  name         String
+  email        String     @unique
+  passwordHash String
+  role         String     @default("learner") // learner | admin
+  department   String?
+  createdAt    DateTime   @default(now())
+  progress     Progress[]
+}
+
+model Progress {
+  id               String   @id @default(cuid())
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId           String
+  courseSlug       String
+  completedModules String   @default("[]") // JSON array of module ids
+  quizScores       String   @default("{}") // JSON map: moduleId -> {score,total,passed}
+  percent          Int      @default(0)
+  lastAccessed     DateTime @default(now())
+
+  @@unique([userId, courseSlug])
+}
